@@ -23,10 +23,6 @@
     <main class="max-w-6xl mx-auto px-4 py-8">
         <div id="listaMusicas" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             </div>
-        <div id="carregando" class="text-center py-12">
-            <i class="fas fa-spinner fa-spin text-3xl text-purple-500"></i>
-            <p class="mt-2 text-slate-400">Carregando músicas...</p>
-        </div>
     </main>
 
     <div id="modalMusica" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
@@ -44,12 +40,11 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">Gênero / Estilo *</label>
-                    <input type="text" id="genero" placeholder="Ex: Rock, Synthwave, Sertanejo" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-purple-500">
+                    <input type="text" id="genero" placeholder="Ex: Rock, Pop, Rap" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-purple-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">Link do Áudio (MP3) *</label>
                     <input type="url" id="audioUrl" placeholder="https://..." required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-purple-500">
-                    <p class="text-xs text-slate-400 mt-1">Cole o link direto do arquivo de áudio.</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">Link da Imagem de Capa (Opcional)</label>
@@ -65,7 +60,7 @@
     <div id="playerBar" class="fixed bottom-0 left-0 right-0 bg-slate-800/95 border-t border-slate-700 p-4 shadow-xl hidden backdrop-blur-md">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-3 w-full sm:w-auto">
-                <img id="playerCapa" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=150" class="w-12 h-12 rounded object-cover border border-slate-600 shadow">
+                <img id="playerCapa" src="" class="w-12 h-12 rounded object-cover border border-slate-600 shadow">
                 <div>
                     <h4 id="playerTitulo" class="font-semibold text-sm line-clamp-1">Nome da Música</h4>
                     <p id="playerGenero" class="text-xs text-slate-400 line-clamp-1">Gênero</p>
@@ -91,36 +86,13 @@
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-        // Configuração de um banco público para testes imediatos
-        const firebaseConfig = {
-            apiKey: "AIzaSyAs76X-DemoOnlyConfigKey",
-            authDomain: "sunobeats-demo.firebaseapp.com",
-            projectId: "sunobeats-demo-b49d1",
-            storageBucket: "sunobeats-demo.appspot.com",
-            messagingSenderId: "123456789",
-            appId: "1:12345:web:123456"
-        };
-
-        // Inicializa o Firebase de forma segura
-        let db;
-        try {
-            const app = initializeApp(firebaseConfig);
-            db = getFirestore(app);
-        } catch (error) {
-            console.error("Erro ao conectar ao Firebase:", error);
-        }
-
+    <script>
         // Elementos da Interface
         const modal = document.getElementById('modalMusica');
         const btnAbrirModal = document.getElementById('btnAbrirModal');
         const btnFecharModal = document.getElementById('btnFecharModal');
         const formMusica = document.getElementById('formMusica');
         const listaMusicas = document.getElementById('listaMusicas');
-        const carregando = document.getElementById('carregando');
 
         // Elementos do Player
         const playerBar = document.getElementById('playerBar');
@@ -134,103 +106,86 @@
         const tempoTotal = document.getElementById('tempoTotal');
         const btnDownload = document.getElementById('btnDownload');
 
-        // Instância do Áudio nativo
         let audio = new Audio();
         let musicaAtualId = null;
 
-        // Controle do Modal (CORRIGIDO E SEGURO)
+        // Abrir e Fechar Modal
         btnAbrirModal.addEventListener('click', () => {
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         });
 
-        const fecharModalFuncao = () => {
+        function fecharModal() {
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             formMusica.reset();
-        };
+        }
 
-        btnFecharModal.addEventListener('click', fecharModalFuncao);
-        modal.addEventListener('click', (e) => { if(e.target === modal) fecharModalFuncao(); });
+        btnFecharModal.addEventListener('click', fecharModal);
+        modal.addEventListener('click', (e) => { if(e.target === modal) fecharModal(); });
 
-        // Enviar nova música para o Banco de Dados
-        formMusica.addEventListener('submit', async (e) => {
+        // Salvar Música no Banco Local do Navegador
+        formMusica.addEventListener('submit', (e) => {
             e.preventDefault();
             
             const novaMusica = {
+                id: 'musica_' + Date.now(),
                 titulo: document.getElementById('titulo').value,
                 genero: document.getElementById('genero').value,
                 audioUrl: document.getElementById('audioUrl').value,
-                capaUrl: document.getElementById('capaUrl').value || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=400',
-                criadoEm: Date.now()
+                capaUrl: document.getElementById('capaUrl').value || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=400'
             };
 
-            try {
-                if(db) {
-                    await addDoc(collection(db, "musicas"), novaMusica);
-                } else {
-                    // Fallback local se o banco falhar
-                    salvarLocalmente(novaMusica);
-                }
-                fecharModalFuncao();
-            } catch (err) {
-                alert("Erro ao salvar: " + err.message);
-            }
+            let musicas = JSON.parse(localStorage.getItem('suno_musicas') || '[]');
+            musicas.unshift(novaMusica);
+            localStorage.setItem('suno_musicas', JSON.stringify(musicas));
+
+            fecharModal();
+            carregarMusicas();
         });
 
-        // Buscar músicas em tempo real
-        if(db) {
-            const q = query(collection(db, "musicas"), orderBy("criadoEm", "desc"));
-            onSnapshot(q, (snapshot) => {
-                listaMusicas.innerHTML = "";
-                carregando.classList.add('hidden');
-                
-                if(snapshot.empty) {
-                    listaMusicas.innerHTML = `<p class="col-span-full text-center text-slate-500 py-8">Nenhuma música adicionada ainda. Seja o primeiro!</p>`;
-                    return;
-                }
+        // Carregar e Renderizar Músicas
+        function carregarMusicas() {
+            listaMusicas.innerHTML = "";
+            let musicas = JSON.parse(localStorage.getItem('suno_musicas') || '[]');
 
-                snapshot.forEach((doc) => {
-                    renderizarCard(doc.id, doc.data());
-                });
-            }, (error) => {
-                renderizarLocal();
-            });
-        } else {
-            renderizarLocal();
-        }
+            if(musicas.length === 0) {
+                listaMusicas.innerHTML = `<p class="col-span-full text-center text-slate-500 py-8">Nenhuma música adicionada ainda. Clique em "Adicionar Música"!</p>`;
+                return;
+            }
 
-        function renderizarCard(id, dados) {
-            const card = document.createElement('div');
-            card.className = "bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-md hover:shadow-xl transition group flex flex-col justify-between";
-            card.innerHTML = `
-                <div class="relative overflow-hidden aspect-square bg-slate-950">
-                    <img src="${dados.capaUrl}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                    <button onclick="window.escutarMusica('${id}', '${dados.audioUrl}', '${dados.titulo}', '${dados.genero}', '${dados.capaUrl}')" class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                        <div class="bg-purple-600 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-lg transform translate-y-4 group-hover:translate-y-0 transition duration-300">
-                            <i class="fas fa-play text-xl ml-1"></i>
-                        </div>
-                    </button>
-                </div>
-                <div class="p-4 flex-1 flex flex-col justify-between">
-                    <div>
-                        <h3 class="font-bold text-lg line-clamp-1">${dados.titulo}</h3>
-                        <span class="inline-block bg-slate-700 text-purple-300 text-xs px-2.5 py-0.5 rounded-full mt-1 font-medium">${dados.genero}</span>
-                    </div>
-                    <div class="mt-4 pt-3 border-t border-slate-700/50 flex gap-2">
-                        <button onclick="window.escutarMusica('${id}', '${dados.audioUrl}', '${dados.titulo}', '${dados.genero}', '${dados.capaUrl}')" class="flex-1 bg-slate-700 hover:bg-slate-600 font-semibold py-2 px-3 rounded-lg text-sm transition flex items-center justify-center gap-1.5">
-                            <i class="fas fa-headphones"></i> Ouvir
+            musicas.forEach((dados) => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-md hover:shadow-xl transition group flex flex-col justify-between";
+                card.innerHTML = `
+                    <div class="relative overflow-hidden aspect-square bg-slate-950">
+                        <img src="${dados.capaUrl}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <button onclick="escutarMusica('${dados.id}', '${dados.audioUrl}', '${dados.titulo}', '${dados.genero}', '${dados.capaUrl}')" class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                            <div class="bg-purple-600 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-lg transform translate-y-4 group-hover:translate-y-0 transition duration-300">
+                                <i class="fas fa-play text-xl ml-1"></i>
+                            </div>
                         </button>
-                        <a href="${dados.audioUrl}" target="_blank" download class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white w-9 h-9 rounded-lg flex items-center justify-center transition border border-emerald-500/30" title="Baixar">
-                            <i class="fas fa-download"></i>
-                        </a>
                     </div>
-                </div>
-            `;
-            listaMusicas.appendChild(card);
+                    <div class="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-lg line-clamp-1">${dados.titulo}</h3>
+                            <span class="inline-block bg-slate-700 text-purple-300 text-xs px-2.5 py-0.5 rounded-full mt-1 font-medium">${dados.genero}</span>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-700/50 flex gap-2">
+                            <button onclick="escutarMusica('${dados.id}', '${dados.audioUrl}', '${dados.titulo}', '${dados.genero}', '${dados.capaUrl}')" class="flex-1 bg-slate-700 hover:bg-slate-600 font-semibold py-2 px-3 rounded-lg text-sm transition flex items-center justify-center gap-1.5">
+                                <i class="fas fa-headphones"></i> Ouvir
+                            </button>
+                            <a href="${dados.audioUrl}" target="_blank" download class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white w-9 h-9 rounded-lg flex items-center justify-center transition border border-emerald-500/30">
+                                <i class="fas fa-download"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+                listaMusicas.appendChild(card);
+            });
         }
 
-        // Sistema de Player Global
+        // Sistema de Player
         window.escutarMusica = function(id, url, titulo, genero, capa) {
             playerBar.classList.remove('hidden');
             
@@ -247,7 +202,7 @@
             playerGenero.innerText = genero;
             btnDownload.href = url;
             
-            audio.play().catch(e => alert("Não foi possível reproduzir este link de áudio. Verifique se ele está correto."));
+            audio.play().catch(e => alert("Erro ao tocar. Verifique se o link da música está correto."));
         };
 
         btnPlayPause.addEventListener('click', () => {
@@ -255,13 +210,8 @@
             else audio.pause();
         });
 
-        audio.addEventListener('play', () => {
-            playIcon.className = "fas fa-pause text-lg";
-        });
-
-        audio.addEventListener('pause', () => {
-            playIcon.className = "fas fa-play text-lg ml-0.5";
-        });
+        audio.addEventListener('play', () => { playIcon.className = "fas fa-pause text-lg"; });
+        audio.addEventListener('pause', () => { playIcon.className = "fas fa-play text-lg ml-0.5"; });
 
         audio.addEventListener('timeupdate', () => {
             if(isNaN(audio.duration)) return;
@@ -273,8 +223,7 @@
 
         progressSlider.addEventListener('input', () => {
             if(isNaN(audio.duration)) return;
-            const tempo = (progressSlider.value / 100) * audio.duration;
-            audio.currentTime = tempo;
+            audio.currentTime = (progressSlider.value / 100) * audio.duration;
         });
 
         function formatarTempo(segs) {
@@ -283,24 +232,8 @@
             return `${min}:${sec < 10 ? '0' : ''}${sec}`;
         }
 
-        // Fallback local caso o Firebase Demo falhe/limite
-        function salvarLocalmente(musica) {
-            let locais = JSON.parse(localStorage.getItem('suno_musicas') || '[]');
-            locais.unshift(musica);
-            localStorage.setItem('suno_musicas', JSON.stringify(locais));
-            renderizarLocal();
-        }
-
-        function renderizarLocal() {
-            listaMusicas.innerHTML = "";
-            carregando.classList.add('hidden');
-            let locais = JSON.parse(localStorage.getItem('suno_musicas') || '[]');
-            if(locais.length === 0) {
-                listaMusicas.innerHTML = `<p class="col-span-full text-center text-slate-500 py-8">Nenhuma música adicionada. Clique em Adicionar!</p>`;
-                return;
-            }
-            locais.forEach((m, index) => renderizarCard('local_'+index, m));
-        }
+        // Inicializar
+        carregarMusicas();
     </script>
 </body>
 </html>
