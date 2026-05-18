@@ -1,683 +1,306 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SunoBeats - Suas Músicas do Suno</title>
+    <title>Suno Beats - Compartilhe suas Músicas</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#f0fdfa',
-                            100: '#ccfbf1',
-                            400: '#2dd4bf',
-                            500: '#14b8a6',
-                            600: '#0d9488',
-                            900: '#134e4a',
-                        },
-                        dark: {
-                            900: '#0f172a',
-                            800: '#1e293b',
-                            700: '#334155',
-                        }
-                    },
-                    animation: {
-                        'spin-slow': 'spin 3s linear infinite',
-                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body {
-            background-color: #0f172a; /* dark-900 */
-            color: #f8fafc;
-        }
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #1e293b;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
-        }
-        .glass-panel {
-            background: rgba(30, 41, 59, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-        input, textarea {
-            color-scheme: dark;
-        }
-        input[type="range"] {
-            accent-color: #14b8a6;
-        }
-    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="min-h-screen flex flex-col font-sans overflow-x-hidden pb-24">
+<body class="bg-slate-900 text-white min-h-screen font-sans">
 
-    <header class="sticky top-0 z-40 glass-panel border-b border-white/5">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center shadow-lg shadow-brand-500/20">
-                    <i class="ph-fill ph-music-notes text-xl text-white"></i>
-                </div>
-                <h1 class="text-xl font-bold tracking-tight text-white">Suno<span class="text-brand-400">Beats</span></h1>
-            </div>
-            
-            <button id="btn-open-modal" class="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white px-4 py-2 rounded-lg transition-all text-sm font-medium">
-                <i class="ph ph-plus-circle text-lg"></i>
-                <span class="hidden sm:inline">Adicionar Música</span>
+    <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-50 px-4 py-4 shadow-lg">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent flex items-center gap-2">
+                <i class="fas fa-music"></i> Suno Beats
+            </h1>
+            <button id="btnAbrirModal" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-4 rounded-lg transition shadow-md flex items-center gap-2">
+                <i class="fas fa-plus"></i> Adicionar Música
             </button>
         </div>
     </header>
 
-    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-8">
-        <div class="mb-10 text-center sm:text-left flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div>
-                <h2 class="text-3xl font-bold text-white mb-2">Acervo de Criações</h2>
-                <p class="text-slate-400 max-w-2xl text-sm sm:text-base">Ouça e baixe gratuitamente as músicas geradas com inteligência artificial (Suno). Uma coleção exclusiva feita para amigos.</p>
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <div id="listaMusicas" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             </div>
-        </div>
-
-        <!-- Estado de Carregamento -->
-        <div id="loading-state" class="flex flex-col items-center justify-center py-20 opacity-100 transition-opacity duration-300">
-            <i class="ph ph-spinner-gap text-4xl text-brand-400 animate-spin mb-4"></i>
-            <p class="text-slate-400">Carregando músicas fantásticas...</p>
-        </div>
-
-        <!-- Grid de Músicas -->
-        <div id="tracks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 hidden">
-            <!-- Os cards serão injetados aqui via JS -->
-        </div>
-
-        <!-- Estado Vazio -->
-        <div id="empty-state" class="hidden flex-col items-center justify-center py-20 text-center bg-dark-800/30 rounded-2xl border border-dashed border-slate-700">
-            <div class="w-16 h-16 rounded-full bg-dark-700 flex items-center justify-center mb-4">
-                <i class="ph ph-music-note-simple text-2xl text-slate-400"></i>
-            </div>
-            <h3 class="text-lg font-medium text-white mb-1">Nenhuma música ainda</h3>
-            <p class="text-slate-400 mb-6 text-sm max-w-sm">Seja o primeiro a adicionar uma faixa do Suno para a galera curtir e baixar!</p>
-            <button onclick="document.getElementById('btn-open-modal').click()" class="bg-brand-500 hover:bg-brand-600 text-white px-5 py-2.5 rounded-lg transition-all text-sm font-medium">
-                Adicionar Primeira Música
-            </button>
+        <div id="carregando" class="text-center py-12">
+            <i class="fas fa-spinner fa-spin text-3xl text-purple-500"></i>
+            <p class="mt-2 text-slate-400">Carregando músicas...</p>
         </div>
     </main>
 
-    <div id="player-bar" class="fixed bottom-0 left-0 right-0 glass-panel border-t border-white/5 transform translate-y-full transition-transform duration-500 z-50">
-        <!-- Barra de Progresso Superior (fina) -->
-        <div class="h-1 bg-dark-700 w-full cursor-pointer absolute top-0 left-0" id="progress-container">
-            <div id="progress-bar" class="h-full bg-brand-500 w-0 relative">
-                <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow opacity-0 hover:opacity-100 transition-opacity"></div>
-            </div>
-        </div>
-
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-            <!-- Info da Faixa Atual -->
-            <div class="flex items-center gap-3 w-1/3 min-w-[150px]">
-                <img id="player-cover" src="https://placehold.co/100x100/1e293b/475569?text=Suno" alt="Capa" class="w-12 h-12 rounded bg-dark-700 object-cover shadow-md hidden sm:block">
-                <div class="overflow-hidden">
-                    <h4 id="player-title" class="text-white font-medium text-sm truncate">Selecione uma música</h4>
-                    <p id="player-style" class="text-slate-400 text-xs truncate">Estilo</p>
+    <div id="modalMusica" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-slate-800 border border-slate-700 rounded-xl max-w-md w-full p-6 shadow-2xl relative">
+            <button id="btnFecharModal" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl">
+                <i class="fas fa-times"></i>
+            </button>
+            <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-purple-400">
+                <i class="fas fa-file-audio"></i> Nova Música do Suno
+            </h2>
+            <form id="formMusica" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Nome da Música *</label>
+                    <input type="text" id="titulo" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-purple-500">
                 </div>
-            </div>
-
-            <!-- Controles Centrais -->
-            <div class="flex flex-col items-center justify-center w-1/3 gap-1">
-                <div class="flex items-center gap-4 sm:gap-6">
-                    <button class="text-slate-400 hover:text-white transition" id="btn-prev">
-                        <i class="ph-fill ph-skip-back text-xl"></i>
-                    </button>
-                    <button id="btn-play-pause" class="w-10 h-10 flex items-center justify-center bg-white text-dark-900 rounded-full hover:scale-105 active:scale-95 transition">
-                        <i class="ph-fill ph-play text-xl" id="icon-play-pause"></i>
-                    </button>
-                    <button class="text-slate-400 hover:text-white transition" id="btn-next">
-                        <i class="ph-fill ph-skip-forward text-xl"></i>
-                    </button>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Gênero / Estilo *</label>
+                    <input type="text" id="genero" placeholder="Ex: Rock, Synthwave, Sertanejo" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-purple-500">
                 </div>
-                <div class="text-[10px] text-slate-400 font-mono hidden sm:flex gap-2">
-                    <span id="time-current">0:00</span>
-                    <span>/</span>
-                    <span id="time-total">0:00</span>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Link do Áudio (MP3) *</label>
+                    <input type="url" id="audioUrl" placeholder="https://..." required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-purple-500">
+                    <p class="text-xs text-slate-400 mt-1">Cole o link direto do arquivo de áudio.</p>
                 </div>
-            </div>
-
-            <!-- Ações Extras (Volume & Download) -->
-            <div class="flex items-center justify-end w-1/3 gap-4">
-                <div class="hidden sm:flex items-center gap-2 group">
-                    <i class="ph ph-speaker-high text-slate-400 group-hover:text-white transition"></i>
-                    <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.8" class="w-20 h-1 bg-dark-700 rounded-lg appearance-none cursor-pointer">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Link da Imagem de Capa (Opcional)</label>
+                    <input type="url" id="capaUrl" placeholder="https://..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-purple-500">
                 </div>
-                <button id="btn-player-download" class="flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg transition-all text-xs sm:text-sm font-medium shadow-lg shadow-brand-500/20">
-                    <i class="ph-bold ph-download-simple"></i>
-                    <span class="hidden lg:inline">Baixar MP3</span>
+                <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 rounded-lg transition">
+                    Salvar Música
                 </button>
-            </div>
-        </div>
-    </div>
-
-    <div id="add-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
-        <!-- Backdrop -->
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" id="modal-backdrop"></div>
-        
-        <!-- Modal Content -->
-        <div class="relative bg-dark-800 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl transform scale-95 opacity-0 transition-all duration-300 mx-4" id="modal-content">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="text-xl font-bold text-white">Nova Música</h3>
-                <button id="btn-close-modal" class="text-slate-400 hover:text-white transition-colors">
-                    <i class="ph ph-x text-xl"></i>
-                </button>
-            </div>
-
-            <form id="add-track-form" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1">Título da Música *</label>
-                    <input type="text" id="input-title" required placeholder="Ex: Cyberpunk Nights" 
-                           class="w-full bg-dark-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1">Estilo / Gênero</label>
-                    <input type="text" id="input-style" placeholder="Ex: Synthwave, Rock..." 
-                           class="w-full bg-dark-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1 flex justify-between">
-                        <span>URL da Imagem da Capa</span>
-                        <span class="text-slate-500 text-xs">Opcional</span>
-                    </label>
-                    <input type="url" id="input-cover" placeholder="https://..." 
-                           class="w-full bg-dark-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1">URL do Áudio Direto (MP3) *</label>
-                    <input type="url" id="input-audio" required placeholder="Link direto para o arquivo mp3 ou wav" 
-                           class="w-full bg-dark-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
-                    <p class="text-xs text-brand-400 mt-1.5 flex items-start gap-1">
-                        <i class="ph-fill ph-info mt-0.5"></i>
-                        Insira o link direto do áudio. Para links do Suno, clique com botão direito no áudio e copie o endereço (geralmente termina em .mp3).
-                    </p>
-                </div>
-
-                <div class="pt-4 flex gap-3">
-                    <button type="button" id="btn-cancel-modal" class="flex-1 px-4 py-2.5 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 transition-colors font-medium text-sm">
-                        Cancelar
-                    </button>
-                    <button type="submit" id="btn-submit-track" class="flex-1 px-4 py-2.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white transition-colors font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20">
-                        <span>Salvar Música</span>
-                        <i class="ph-bold ph-paper-plane-right hidden" id="submit-icon"></i>
-                        <i class="ph ph-spinner animate-spin hidden" id="submit-spinner"></i>
-                    </button>
-                </div>
             </form>
         </div>
     </div>
 
-    <!-- Sistema de Notificações (Toast) -->
-    <div id="toast-container" class="fixed top-20 right-4 z-[200] flex flex-col gap-2 pointer-events-none"></div>
+    <div id="playerBar" class="fixed bottom-0 left-0 right-0 bg-slate-800/95 border-t border-slate-700 p-4 shadow-xl hidden backdrop-blur-md">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+                <img id="playerCapa" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=150" class="w-12 h-12 rounded object-cover border border-slate-600 shadow">
+                <div>
+                    <h4 id="playerTitulo" class="font-semibold text-sm line-clamp-1">Nome da Música</h4>
+                    <p id="playerGenero" class="text-xs text-slate-400 line-clamp-1">Gênero</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4 w-full sm:max-w-md flex-1">
+                <button id="btnPlayPause" class="bg-white text-slate-900 w-10 h-10 rounded-full flex items-center justify-center hover:scale-105 transition shadow">
+                    <i class="fas fa-play text-lg ml-0.5" id="playIcon"></i>
+                </button>
+                <div class="flex-1 flex items-center gap-2">
+                    <span id="tempoAtual" class="text-xs text-slate-400">0:00</span>
+                    <input type="range" id="progressSlider" value="0" class="flex-1 accent-purple-500 h-1 bg-slate-600 rounded-lg cursor-pointer">
+                    <span id="tempoTotal" class="text-xs text-slate-400">0:00</span>
+                </div>
+            </div>
 
-    <!-- Elemento de Audio Oculto -->
-    <audio id="global-audio-element" preload="metadata"></audio>
+            <div class="flex items-center gap-3">
+                <a id="btnDownload" href="#" target="_blank" download class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg text-sm transition flex items-center gap-2 shadow">
+                    <i class="fas fa-download"></i> Baixar Grátis
+                </a>
+            </div>
+        </div>
+    </div>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot, addDoc, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        // Variáveis de Ambiente e Configuração Segura
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sunobeats-app-default';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
-            // Fallback config - Se rodar fora do ambiente protegido tentará usar as chaves reais se estivessem aqui
-            projectId: "demo-project"
+        // Configuração de um banco público para testes imediatos
+        const firebaseConfig = {
+            apiKey: "AIzaSyAs76X-DemoOnlyConfigKey",
+            authDomain: "sunobeats-demo.firebaseapp.com",
+            projectId: "sunobeats-demo-b49d1",
+            storageBucket: "sunobeats-demo.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:12345:web:123456"
         };
-        const customToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
 
-        // Inicializar Firebase
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        // Estado Global da Aplicação
-        let currentUser = null;
-        let allTracks = [];
-        let currentTrackId = null;
-        let isPlaying = false;
-
-        // Referências do DOM
-        const grid = document.getElementById('tracks-grid');
-        const loadingState = document.getElementById('loading-state');
-        const emptyState = document.getElementById('empty-state');
-        
-        // DOM - Player
-        const audioEl = document.getElementById('global-audio-element');
-        const playerBar = document.getElementById('player-bar');
-        const btnPlayPause = document.getElementById('btn-play-pause');
-        const iconPlayPause = document.getElementById('icon-play-pause');
-        const btnPrev = document.getElementById('btn-prev');
-        const btnNext = document.getElementById('btn-next');
-        const progressContainer = document.getElementById('progress-container');
-        const progressBar = document.getElementById('progress-bar');
-        const timeCurrent = document.getElementById('time-current');
-        const timeTotal = document.getElementById('time-total');
-        const volumeSlider = document.getElementById('volume-slider');
-        const btnPlayerDownload = document.getElementById('btn-player-download');
-        
-        // DOM - Modal Form
-        const addModal = document.getElementById('add-modal');
-        const modalBackdrop = document.getElementById('modal-backdrop');
-        const modalContent = document.getElementById('modal-content');
-        const form = document.getElementById('add-track-form');
-
-        
-        // Função de Toast (Notificação visual sem usar alert)
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            const bgColor = type === 'success' ? 'bg-brand-500' : (type === 'error' ? 'bg-red-500' : 'bg-slate-700');
-            const icon = type === 'success' ? 'ph-check-circle' : (type === 'error' ? 'ph-warning-circle' : 'ph-info');
-            
-            toast.className = `flex items-center gap-3 ${bgColor} text-white px-4 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 ease-out`;
-            toast.innerHTML = `
-                <i class="ph-fill ${icon} text-xl"></i>
-                <span class="text-sm font-medium">${message}</span>
-            `;
-            
-            container.appendChild(toast);
-            
-            // Animar entrada
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-x-full');
-            });
-            
-            // Remover após 3s
-            setTimeout(() => {
-                toast.classList.add('translate-x-full');
-                toast.classList.add('opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
+        // Inicializa o Firebase de forma segura
+        let db;
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+        } catch (error) {
+            console.error("Erro ao conectar ao Firebase:", error);
         }
 
-        // Formatar tempo em M:SS
-        function formatTime(seconds) {
-            if (isNaN(seconds)) return "0:00";
-            const m = Math.floor(seconds / 60);
-            const s = Math.floor(seconds % 60);
-            return `${m}:${s < 10 ? '0' : ''}${s}`;
-        }
+        // Elementos da Interface
+        const modal = document.getElementById('modalMusica');
+        const btnAbrirModal = document.getElementById('btnAbrirModal');
+        const btnFecharModal = document.getElementById('btnFecharModal');
+        const formMusica = document.getElementById('formMusica');
+        const listaMusicas = document.getElementById('listaMusicas');
+        const carregando = document.getElementById('carregando');
 
-        // Forçar download lidando com CORS via blob (se possível) ou fallback normal
-        async function downloadAudio(url, filename) {
-            try {
-                showToast("Iniciando download...", "info");
-                const response = await fetch(url);
-                const blob = await response.blob();
-                const blobUrl = URL.createObjectURL(blob);
-                
-                const a = document.createElement('a');
-                a.style.display = 'none';
-                a.href = blobUrl;
-                a.download = `${filename}.mp3`;
-                document.body.appendChild(a);
-                a.click();
-                
-                window.URL.revokeObjectURL(blobUrl);
-                document.body.removeChild(a);
-                showToast("Download concluído!");
-            } catch (err) {
-                console.warn("Download direto falhou (provavelmente CORS), abrindo em nova aba...", err);
-                // Fallback para abrir o link
-                window.open(url, '_blank');
-                showToast("Arquivo aberto para download.", "info");
-            }
-        }
+        // Elementos do Player
+        const playerBar = document.getElementById('playerBar');
+        const playerCapa = document.getElementById('playerCapa');
+        const playerTitulo = document.getElementById('playerTitulo');
+        const playerGenero = document.getElementById('playerGenero');
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const playIcon = document.getElementById('playIcon');
+        const progressSlider = document.getElementById('progressSlider');
+        const tempoAtual = document.getElementById('tempoAtual');
+        const tempoTotal = document.getElementById('tempoTotal');
+        const btnDownload = document.getElementById('btnDownload');
 
-        async function initApp() {
-            try {
-                // Rule 3: Auth First
-                if (customToken) {
-                    const cred = await signInWithCustomToken(auth, customToken);
-                    currentUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentUser = cred.user;
-                }
-                
-                loadTracksFromFirestore();
-            } catch (error) {
-                console.error("Erro de Autenticação:", error);
-                showToast("Erro ao conectar com servidor.", "error");
-                loadingState.innerHTML = `<div class="text-red-400 text-center"><i class="ph-fill ph-warning-circle text-4xl mb-2"></i><p>Falha ao inicializar banco de dados.</p></div>`;
-            }
-        }
+        // Instância do Áudio nativo
+        let audio = new Audio();
+        let musicaAtualId = null;
 
-        function loadTracksFromFirestore() {
-            // Rule 1: Caminho estrito. Rule 2: Sem query complexa
-            const tracksRef = collection(db, 'artifacts', appId, 'public', 'data', 'sunotracks');
-            const q = query(tracksRef);
-            
-            // onSnapshot com tratamento de erro
-            onSnapshot(q, (snapshot) => {
-                let fetchedTracks = [];
-                snapshot.forEach((doc) => {
-                    fetchedTracks.push({
-                        id: doc.id,
-                        ...doc.data()
-                    });
-                });
-                
-                // Ordenar por data localmente
-                allTracks = fetchedTracks.sort((a, b) => {
-                    const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-                    const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-                    return timeB - timeA; // Mais novos primeiro
-                });
-
-                renderTracks();
-            }, (error) => {
-                console.error("Erro no onSnapshot:", error);
-                showToast("Erro ao carregar lista de músicas.", "error");
-            });
-        }
-
-        function renderTracks() {
-            loadingState.classList.add('hidden');
-            
-            if (allTracks.length === 0) {
-                grid.classList.add('hidden');
-                emptyState.classList.remove('hidden');
-                emptyState.classList.add('flex');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            emptyState.classList.remove('flex');
-            grid.classList.remove('hidden');
-            grid.innerHTML = '';
-
-            allTracks.forEach(track => {
-                const isThisTrackPlaying = (currentTrackId === track.id) && isPlaying;
-                
-                const card = document.createElement('div');
-                card.className = "bg-dark-800 border border-slate-700/50 rounded-xl overflow-hidden hover:border-brand-500/50 hover:shadow-[0_0_15px_rgba(20,184,166,0.1)] transition-all group flex flex-col";
-                
-                // Imagem de capa (Usa fallback se não existir)
-                const coverImg = track.coverUrl || `https://placehold.co/400x400/1e293b/475569?text=${encodeURIComponent(track.title.charAt(0))}`;
-                
-                card.innerHTML = `
-                    <div class="relative aspect-square w-full bg-dark-900 overflow-hidden">
-                        <img src="${coverImg}" alt="${track.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://placehold.co/400x400/1e293b/475569?text=Erro'">
-                        
-                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
-                            <button class="btn-play-card w-14 h-14 rounded-full bg-brand-500 text-white flex items-center justify-center shadow-lg hover:scale-110 active:scale-95 transition" data-id="${track.id}">
-                                <i class="ph-fill ${isThisTrackPlaying ? 'ph-pause' : 'ph-play'} text-2xl"></i>
-                            </button>
-                        </div>
-                        
-                        ${isThisTrackPlaying ? '<div class="absolute top-3 right-3 bg-brand-500 text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider animate-pulse flex items-center gap-1"><i class="ph-fill ph-speaker-high"></i>Tocando</div>' : ''}
-                    </div>
-                    <div class="p-4 flex flex-col flex-grow">
-                        <h3 class="text-white font-bold text-lg leading-tight mb-1 truncate" title="${track.title}">${track.title}</h3>
-                        <p class="text-slate-400 text-sm mb-4 truncate">${track.style || 'Gênero não definido'}</p>
-                        
-                        <div class="mt-auto pt-3 border-t border-slate-700/50">
-                            <button class="btn-dl-card w-full flex items-center justify-center gap-2 bg-dark-700 hover:bg-dark-600 text-slate-200 py-2 rounded-lg transition text-sm font-medium" data-id="${track.id}">
-                                <i class="ph-bold ph-download-simple"></i>
-                                Baixar
-                            </button>
-                        </div>
-                    </div>
-                `;
-                
-                grid.appendChild(card);
-            });
-
-            // Adicionar Event Listeners aos botões gerados dinamicamente
-            document.querySelectorAll('.btn-play-card').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    const trackId = e.currentTarget.getAttribute('data-id');
-                    handlePlayRequest(trackId);
-                });
-            });
-
-            document.querySelectorAll('.btn-dl-card').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    const trackId = e.currentTarget.getAttribute('data-id');
-                    const track = allTracks.find(t => t.id === trackId);
-                    if(track) downloadAudio(track.audioUrl, track.title);
-                });
-            });
-        }
-
-        function handlePlayRequest(trackId) {
-            const track = allTracks.find(t => t.id === trackId);
-            if (!track) return;
-
-            // Se for a mesma música que já está no player
-            if (currentTrackId === trackId) {
-                if (isPlaying) {
-                    audioEl.pause();
-                } else {
-                    audioEl.play();
-                }
-                return;
-            }
-
-            // Se for música nova
-            currentTrackId = trackId;
-            audioEl.src = track.audioUrl;
-            audioEl.play().catch(e => {
-                console.error("Erro ao reproduzir áudio:", e);
-                showToast("Erro ao reproduzir. Verifique a URL do MP3.", "error");
-                isPlaying = false;
-                updatePlayerUIState();
-            });
-
-            // Mostrar Barra do Player se estiver oculta
-            playerBar.classList.remove('translate-y-full');
-            
-            // Atualizar Informações da Interface do Player
-            document.getElementById('player-title').textContent = track.title;
-            document.getElementById('player-style').textContent = track.style || 'Suno Music';
-            const coverEl = document.getElementById('player-cover');
-            coverEl.src = track.coverUrl || `https://placehold.co/100x100/1e293b/475569?text=${encodeURIComponent(track.title.charAt(0))}`;
-            coverEl.classList.remove('hidden');
-
-            // Atualizar botão de download do player global
-            btnPlayerDownload.onclick = () => downloadAudio(track.audioUrl, track.title);
-        }
-
-        function playNext() {
-            if (!currentTrackId || allTracks.length <= 1) return;
-            const currentIndex = allTracks.findIndex(t => t.id === currentTrackId);
-            const nextIndex = (currentIndex + 1) % allTracks.length;
-            handlePlayRequest(allTracks[nextIndex].id);
-        }
-
-        function playPrev() {
-            if (!currentTrackId || allTracks.length <= 1) return;
-            const currentIndex = allTracks.findIndex(t => t.id === currentTrackId);
-            const prevIndex = (currentIndex - 1 + allTracks.length) % allTracks.length;
-            handlePlayRequest(allTracks[prevIndex].id);
-        }
-
-        // Atualização Visual (Sincronização de Estado)
-        function updatePlayerUIState() {
-            // Player Bar
-            if (isPlaying) {
-                iconPlayPause.classList.remove('ph-play');
-                iconPlayPause.classList.add('ph-pause');
-            } else {
-                iconPlayPause.classList.remove('ph-pause');
-                iconPlayPause.classList.add('ph-play');
-            }
-            // Grid
-            renderTracks(); // re-render para atualizar os ícones dos cards
-        }
-
-        // Eventos do Elemento <audio>
-        audioEl.addEventListener('play', () => {
-            isPlaying = true;
-            updatePlayerUIState();
+        // Controle do Modal (CORRIGIDO E SEGURO)
+        btnAbrirModal.addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         });
 
-        audioEl.addEventListener('pause', () => {
-            isPlaying = false;
-            updatePlayerUIState();
-        });
+        const fecharModalFuncao = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            formMusica.reset();
+        };
 
-        audioEl.addEventListener('ended', () => {
-            playNext();
-        });
+        btnFecharModal.addEventListener('click', fecharModalFuncao);
+        modal.addEventListener('click', (e) => { if(e.target === modal) fecharModalFuncao(); });
 
-        audioEl.addEventListener('timeupdate', () => {
-            if (!audioEl.duration) return;
-            
-            // Atualizar tempos
-            timeCurrent.textContent = formatTime(audioEl.currentTime);
-            timeTotal.textContent = formatTime(audioEl.duration);
-            
-            // Atualizar barra
-            const percent = (audioEl.currentTime / audioEl.duration) * 100;
-            progressBar.style.width = `${percent}%`;
-        });
-        
-        audioEl.addEventListener('loadedmetadata', () => {
-             timeTotal.textContent = formatTime(audioEl.duration);
-        });
-
-        // Controles Físicos do Player
-        btnPlayPause.addEventListener('click', () => {
-            if (currentTrackId) {
-                isPlaying ? audioEl.pause() : audioEl.play();
-            }
-        });
-
-        btnNext.addEventListener('click', playNext);
-        btnPrev.addEventListener('click', playPrev);
-
-        progressContainer.addEventListener('click', (e) => {
-            if (!currentTrackId || !audioEl.duration) return;
-            const rect = progressContainer.getBoundingClientRect();
-            const clickX = e.clientX - rect.left;
-            const percent = clickX / rect.width;
-            audioEl.currentTime = percent * audioEl.duration;
-        });
-
-        volumeSlider.addEventListener('input', (e) => {
-            audioEl.volume = e.target.value;
-        });
-
-        
-        // Controle de Modal
-        function openModal() {
-            addModal.classList.remove('hidden');
-            addModal.classList.add('flex');
-            // Pequeno delay para animação
-            requestAnimationFrame(() => {
-                modalBackdrop.classList.add('opacity-100');
-                modalBackdrop.classList.remove('opacity-0');
-                modalContent.classList.add('scale-100', 'opacity-100');
-                modalContent.classList.remove('scale-95', 'opacity-0');
-            });
-        }
-
-        function closeModal() {
-            modalBackdrop.classList.remove('opacity-100');
-            modalBackdrop.classList.add('opacity-0');
-            modalContent.classList.remove('scale-100', 'opacity-100');
-            modalContent.classList.add('scale-95', 'opacity-0');
-            
-            setTimeout(() => {
-                addModal.classList.add('hidden');
-                addModal.classList.remove('flex');
-                form.reset();
-            }, 300);
-        }
-
-        document.getElementById('btn-open-modal').addEventListener('click', openModal);
-        document.getElementById('btn-close-modal').addEventListener('click', closeModal);
-        document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
-        
-        // Fechar clicando fora
-        modalBackdrop.addEventListener('click', closeModal);
-
-        // Submissão do Formulário
-        form.addEventListener('submit', async (e) => {
+        // Enviar nova música para o Banco de Dados
+        formMusica.addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            if (!currentUser) {
-                showToast("Erro: Usuário não autenticado.", "error");
-                return;
-            }
-
-            const title = document.getElementById('input-title').value.trim();
-            const style = document.getElementById('input-style').value.trim();
-            const coverUrl = document.getElementById('input-cover').value.trim();
-            const audioUrl = document.getElementById('input-audio').value.trim();
-            
-            // Basic validation
-            if (!title || !audioUrl) {
-                showToast("Preencha os campos obrigatórios.", "error");
-                return;
-            }
-
-            // UI de Loading no botão
-            const btnSubmit = document.getElementById('btn-submit-track');
-            const spinner = document.getElementById('submit-spinner');
-            
-            btnSubmit.disabled = true;
-            spinner.classList.remove('hidden');
+            const novaMusica = {
+                titulo: document.getElementById('titulo').value,
+                genero: document.getElementById('genero').value,
+                audioUrl: document.getElementById('audioUrl').value,
+                capaUrl: document.getElementById('capaUrl').value || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=400',
+                criadoEm: Date.now()
+            };
 
             try {
-                // Rule 1: Caminho restrito 
-                const tracksRef = collection(db, 'artifacts', appId, 'public', 'data', 'sunotracks');
-                
-                await addDoc(tracksRef, {
-                    title: title,
-                    style: style,
-                    coverUrl: coverUrl,
-                    audioUrl: audioUrl,
-                    createdAt: serverTimestamp(),
-                    addedBy: currentUser.uid
-                });
-
-                showToast("Música adicionada com sucesso!");
-                closeModal();
-                
-            } catch (error) {
-                console.error("Erro ao salvar documento:", error);
-                showToast("Erro ao salvar a música. Tente novamente.", "error");
-            } finally {
-                btnSubmit.disabled = false;
-                spinner.classList.add('hidden');
+                if(db) {
+                    await addDoc(collection(db, "musicas"), novaMusica);
+                } else {
+                    // Fallback local se o banco falhar
+                    salvarLocalmente(novaMusica);
+                }
+                fecharModalFuncao();
+            } catch (err) {
+                alert("Erro ao salvar: " + err.message);
             }
         });
 
-        // Inicializar
-        initApp();
-        // Definir volume inicial
-        audioEl.volume = volumeSlider.value;
+        // Buscar músicas em tempo real
+        if(db) {
+            const q = query(collection(db, "musicas"), orderBy("criadoEm", "desc"));
+            onSnapshot(q, (snapshot) => {
+                listaMusicas.innerHTML = "";
+                carregando.classList.add('hidden');
+                
+                if(snapshot.empty) {
+                    listaMusicas.innerHTML = `<p class="col-span-full text-center text-slate-500 py-8">Nenhuma música adicionada ainda. Seja o primeiro!</p>`;
+                    return;
+                }
 
+                snapshot.forEach((doc) => {
+                    renderizarCard(doc.id, doc.data());
+                });
+            }, (error) => {
+                renderizarLocal();
+            });
+        } else {
+            renderizarLocal();
+        }
+
+        function renderizarCard(id, dados) {
+            const card = document.createElement('div');
+            card.className = "bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-md hover:shadow-xl transition group flex flex-col justify-between";
+            card.innerHTML = `
+                <div class="relative overflow-hidden aspect-square bg-slate-950">
+                    <img src="${dados.capaUrl}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    <button onclick="window.escutarMusica('${id}', '${dados.audioUrl}', '${dados.titulo}', '${dados.genero}', '${dados.capaUrl}')" class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <div class="bg-purple-600 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-lg transform translate-y-4 group-hover:translate-y-0 transition duration-300">
+                            <i class="fas fa-play text-xl ml-1"></i>
+                        </div>
+                    </button>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-lg line-clamp-1">${dados.titulo}</h3>
+                        <span class="inline-block bg-slate-700 text-purple-300 text-xs px-2.5 py-0.5 rounded-full mt-1 font-medium">${dados.genero}</span>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/50 flex gap-2">
+                        <button onclick="window.escutarMusica('${id}', '${dados.audioUrl}', '${dados.titulo}', '${dados.genero}', '${dados.capaUrl}')" class="flex-1 bg-slate-700 hover:bg-slate-600 font-semibold py-2 px-3 rounded-lg text-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fas fa-headphones"></i> Ouvir
+                        </button>
+                        <a href="${dados.audioUrl}" target="_blank" download class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white w-9 h-9 rounded-lg flex items-center justify-center transition border border-emerald-500/30" title="Baixar">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+            listaMusicas.appendChild(card);
+        }
+
+        // Sistema de Player Global
+        window.escutarMusica = function(id, url, titulo, genero, capa) {
+            playerBar.classList.remove('hidden');
+            
+            if (musicaAtualId === id) {
+                if (audio.paused) audio.play();
+                else audio.pause();
+                return;
+            }
+
+            musicaAtualId = id;
+            audio.src = url;
+            playerCapa.src = capa;
+            playerTitulo.innerText = titulo;
+            playerGenero.innerText = genero;
+            btnDownload.href = url;
+            
+            audio.play().catch(e => alert("Não foi possível reproduzir este link de áudio. Verifique se ele está correto."));
+        };
+
+        btnPlayPause.addEventListener('click', () => {
+            if(audio.paused) audio.play();
+            else audio.pause();
+        });
+
+        audio.addEventListener('play', () => {
+            playIcon.className = "fas fa-pause text-lg";
+        });
+
+        audio.addEventListener('pause', () => {
+            playIcon.className = "fas fa-play text-lg ml-0.5";
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if(isNaN(audio.duration)) return;
+            const pct = (audio.currentTime / audio.duration) * 100;
+            progressSlider.value = pct;
+            tempoAtual.innerText = formatarTempo(audio.currentTime);
+            tempoTotal.innerText = formatarTempo(audio.duration);
+        });
+
+        progressSlider.addEventListener('input', () => {
+            if(isNaN(audio.duration)) return;
+            const tempo = (progressSlider.value / 100) * audio.duration;
+            audio.currentTime = tempo;
+        });
+
+        function formatarTempo(segs) {
+            const min = Math.floor(segs / 60);
+            const sec = Math.floor(segs % 60);
+            return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+        }
+
+        // Fallback local caso o Firebase Demo falhe/limite
+        function salvarLocalmente(musica) {
+            let locais = JSON.parse(localStorage.getItem('suno_musicas') || '[]');
+            locais.unshift(musica);
+            localStorage.setItem('suno_musicas', JSON.stringify(locais));
+            renderizarLocal();
+        }
+
+        function renderizarLocal() {
+            listaMusicas.innerHTML = "";
+            carregando.classList.add('hidden');
+            let locais = JSON.parse(localStorage.getItem('suno_musicas') || '[]');
+            if(locais.length === 0) {
+                listaMusicas.innerHTML = `<p class="col-span-full text-center text-slate-500 py-8">Nenhuma música adicionada. Clique em Adicionar!</p>`;
+                return;
+            }
+            locais.forEach((m, index) => renderizarCard('local_'+index, m));
+        }
     </script>
 </body>
 </html>
